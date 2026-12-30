@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#161b22" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NexaTrade Terminal</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-left">
+      <span class="brand">NexaTrade</span>
+      <button id="account-badge" class="pill-btn demo-pill" title="Switch Demo / Real Account">DEMO • DEMO-1001</button>
+      <span class="conn-status"><i id="status-dot"></i><span id="status-text">Connecting...</span></span>
+    </div>
+    <div class="timeframes" id="tf-bar">
+      <button class="tf-btn active" data-tf="60">M1</button>
+      <button class="tf-btn" data-tf="300">M5</button>
+      <button class="tf-btn" data-tf="900">M15</button>
+      <button class="tf-btn" data-tf="1800">M30</button>
+      <button class="tf-btn" data-tf="3600">H1</button>
+      <button class="tf-btn" data-tf="14400">H4</button>
+      <button class="tf-btn" data-tf="86400">D1</button>
+    </div>
+    <div class="top-right">
+      <button id="install-btn" class="install-btn">⬇ Install App</button>
+    </div>
+  </header>
+
+  <div id="real-banner" class="real-banner hidden">
+    REAL ACCOUNT MODE — External trading platform not yet linked. Configure <code>brokers/realBroker.js</code> or switch back to Demo.
+  </div>
+
+  <div class="workspace">
+    <aside class="panel market-watch" data-mobile-view="quotes">
+      <div class="panel-header">Market Watch</div>
+      <div class="mw-cols"><span>Symbol</span><span>Bid</span><span>Ask</span><span>Sprd</span></div>
+      <div id="market-list" class="scroll-list"></div>
+    </aside>
+
+    <main class="chart-area active-mobile" data-mobile-view="chart">
+      <div class="chart-overlay" id="chart-overlay">Loading...</div>
+      <div id="chart"></div>
+      <div class="mobile-quick-trade">
+        <button class="mq-sell" id="mq-sell-btn">SELL <span id="mq-sell-px">-</span></button>
+        <input type="number" id="mq-lots" value="0.10" step="0.01" min="0.01" />
+        <button class="mq-buy" id="mq-buy-btn">BUY <span id="mq-buy-px">-</span></button>
+      </div>
+    </main>
+
+    <aside class="panel order-panel" data-mobile-view="trade-ticket">
+      <div class="panel-header">New Order</div>
+      <div class="order-body">
+        <div class="field">
+          <label>Symbol</label>
+          <select id="order-symbol">
+            <option value="EURUSD">EURUSD</option>
+            <option value="GBPUSD">GBPUSD</option>
+            <option value="XAUUSD">XAUUSD</option>
+            <option value="BTCUSD">BTCUSD</option>
+            <option value="ETHUSD">ETHUSD</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Execution Type</label>
+          <select id="order-type">
+            <option value="MARKET">Market Execution</option>
+            <option value="BUY_LIMIT">Buy Limit</option>
+            <option value="SELL_LIMIT">Sell Limit</option>
+            <option value="BUY_STOP">Buy Stop</option>
+            <option value="SELL_STOP">Sell Stop</option>
+          </select>
+        </div>
+        <div class="field hidden" id="limit-price-wrap">
+          <label>Trigger Price</label>
+          <input type="number" id="order-price" step="any" placeholder="Enter price" />
+        </div>
+        <div class="field">
+          <label>Volume (Lots)</label>
+          <input type="number" id="order-lots" value="0.10" step="0.01" min="0.01" />
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Stop Loss</label><input type="number" id="order-sl" step="any" placeholder="0.00" /></div>
+          <div class="field"><label>Take Profit</label><input type="number" id="order-tp" step="any" placeholder="0.00" /></div>
+        </div>
+        <div id="market-btns" class="trade-buttons">
+          <button id="btn-sell" class="btn-sell"><span>SELL by Market</span><span id="btn-sell-price" class="btn-px">-</span></button>
+          <button id="btn-buy" class="btn-buy"><span>BUY by Market</span><span id="btn-buy-price" class="btn-px">-</span></button>
+        </div>
+        <button id="btn-place-pending" class="btn-pending hidden">Place Pending Order</button>
+        <div id="order-msg" class="order-msg">Live cross-device sync active</div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="toolbox" data-mobile-view="trade">
+    <div class="account-bar">
+      <span>Balance: <strong id="acc-balance">$10,000.00</strong></span>
+      <span>Equity: <strong id="acc-equity">$10,000.00</strong></span>
+      <span>Margin: <strong id="acc-margin">$0.00</strong></span>
+      <span>Free Margin: <strong id="acc-free">$10,000.00</strong></span>
+      <span>Margin Level: <strong id="acc-level">0.00%</strong></span>
+      <button id="mobile-new-order-btn" class="mobile-only-btn">+ Order</button>
+    </div>
+    <div class="toolbox-tabs">
+      <button class="tb-tab active" data-tb="positions">Trade</button>
+      <button class="tb-tab" data-tb="pending">Pending</button>
+      <button class="tb-tab" data-tb="history">History</button>
+      <button class="tb-tab" data-tb="journal">Journal</button>
+    </div>
+    <div class="tb-content">
+      <div class="tb-pane active" id="pane-positions">
+        <table><thead><tr><th>Ticket</th><th>Symbol</th><th>Type</th><th>Lots</th><th>Open</th><th>S/L</th><th>T/P</th><th>Current</th><th>Profit</th><th>Action</th></tr></thead><tbody id="positions-tbody"></tbody></table>
+      </div>
+      <div class="tb-pane" id="pane-pending">
+        <table><thead><tr><th>Ticket</th><th>Symbol</th><th>Type</th><th>Lots</th><th>Price</th><th>S/L</th><th>T/P</th><th>Action</th></tr></thead><tbody id="pending-tbody"></tbody></table>
+      </div>
+      <div class="tb-pane" id="pane-history">
+        <table><thead><tr><th>Ticket</th><th>Symbol</th><th>Type</th><th>Lots</th><th>Open</th><th>Close</th><th>Reason</th><th>Profit</th></tr></thead><tbody id="history-tbody"></tbody></table>
+      </div>
+      <div class="tb-pane" id="pane-journal"><div id="journal-list" class="journal-list"></div></div>
+    </div>
+  </section>
+
+  <nav class="mobile-nav">
+    <button class="mnav-btn" data-tab="quotes">Quotes</button>
+    <button class="mnav-btn active" data-tab="chart">Chart</button>
+    <button class="mnav-btn" data-tab="trade">Trade</button>
+    <button class="mnav-btn" data-tab="history">History</button>
+  </nav>
+
+  <div id="account-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Account &amp; Sync</h3>
+      <div class="mode-switch">
+        <button id="mode-demo-btn" class="mode-btn active">DEMO Account</button>
+        <button id="mode-real-btn" class="mode-btn">REAL Account (External)</button>
+      </div>
+      <p id="mode-hint">Demo trades use simulated funds and sync live across all devices using the same Account ID.</p>
+      <input type="text" id="account-id-input" placeholder="e.g. DEMO-1001" />
+      <div class="modal-actions">
+        <button id="switch-account-btn" class="btn-buy">Connect / Sync</button>
+        <button id="reset-account-btn" class="btn-sell">Reset Demo ($10k)</button>
+        <button id="close-modal-btn" class="pill-btn">Close</button>
+      </div>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
