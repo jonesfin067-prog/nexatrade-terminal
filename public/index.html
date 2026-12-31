@@ -13,14 +13,13 @@
   <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
-  <!-- Slide-out Left Drawer (matches MT5 Mobile Menu) -->
   <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
   <aside id="menu-drawer" class="menu-drawer">
     <div class="drawer-header">
       <img src="/icon.svg" class="drawer-avatar" alt="Account" />
       <div class="drawer-acc-meta">
-        <div id="drawer-acc-name" class="drawer-acc-title">Demo Pro</div>
-        <div id="drawer-acc-sub" class="drawer-acc-sub">DEMO-1001 - NexaTrade-Server</div>
+        <div id="drawer-acc-name" class="drawer-acc-title">Demo Trader</div>
+        <div id="drawer-acc-sub" class="drawer-acc-sub">DEMO-1001 - NexaTrade-Demo</div>
         <button id="drawer-manage-btn" class="link-btn">Manage accounts</button>
       </div>
     </div>
@@ -44,20 +43,19 @@
       </button>
       <button class="drawer-item" id="drawer-ind-btn">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Chart Settings &amp; Indicators</span>
+        <span>Settings</span>
       </button>
-      <a href="/admin" class="drawer-item">
-        <svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-        <span>Scalping Bot &amp; Admin Engine</span>
-      </a>
       <button class="drawer-item" id="drawer-install-btn">
         <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        <span>Download / Install App</span>
+        <span>Download App</span>
+      </button>
+      <button class="drawer-item" id="drawer-about-btn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <span>About</span>
       </button>
     </nav>
   </aside>
 
-  <!-- Unified Clean White Top Bar (adapts cleanly per active tab) -->
   <header class="topbar">
     <div class="top-left">
       <button id="open-drawer-btn" class="icon-btn" aria-label="Menu">
@@ -70,16 +68,13 @@
       <button id="account-badge" class="pill-btn demo-pill desktop-only">DEMO | DEMO-1001</button>
     </div>
 
-    <!-- Chart Top Toolbar Icons (matches Screenshot 3 exactly) -->
     <div id="chart-toolbar-icons" class="chart-toolbar-icons">
       <button id="crosshair-btn" class="icon-btn active" title="Crosshair">
         <svg viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="2"/></svg>
       </button>
-      <button id="chart-ind-btn" class="icon-btn" title="Indicators">
-        <span class="fn-icon">f</span>
-      </button>
+      <button id="chart-ind-btn" class="icon-btn" title="Indicators"><span class="fn-icon">f</span></button>
       <button id="chart-tf-pill" class="tf-header-btn" title="Timeframe">M1</button>
-      <button id="chart-wheel-btn" class="icon-btn" title="Radial Menu">
+      <button id="chart-wheel-btn" class="icon-btn" title="Timeframe Wheel">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke="#1a73e8" stroke-width="3" fill="none"/><path d="M12 4a8 8 0 0 1 8 8" stroke="#ef5350" stroke-width="3" fill="none"/></svg>
       </button>
       <button id="chart-oct-btn" class="icon-btn" title="One-Click Trade">
@@ -87,9 +82,8 @@
       </button>
     </div>
 
-    <!-- Trade Tab Right Icons (matches Screenshot 1) -->
     <div id="trade-toolbar-icons" class="chart-toolbar-icons hidden">
-      <button id="trade-acc-btn" class="icon-btn" title="Accounts">
+      <button id="trade-card-btn" class="icon-btn" title="Balance">
         <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
       </button>
       <button id="trade-sort-btn" class="icon-btn" title="Refresh">
@@ -100,18 +94,23 @@
       </button>
     </div>
 
-    <!-- Quotes / History / Messages Right Icons -->
     <div id="quotes-toolbar-icons" class="chart-toolbar-icons hidden">
       <button id="quotes-mode-btn" class="mini-btn">Advanced</button>
     </div>
+
     <div id="history-toolbar-icons" class="chart-toolbar-icons hidden">
-      <button id="hist-cal-btn" class="icon-btn" title="Period Filter">
+      <button id="hist-sym-btn" class="icon-btn" title="Filter Symbol">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.5 2.5 1.5-1 1.5-2.5 1.5-2.5.5-2.5 1.5 1 1.5 2.5 1.5 2.5-.5 2.5-1.5"/></svg>
+      </button>
+      <button id="hist-sort-btn" class="icon-btn" title="Sort Order">
+        <svg viewBox="0 0 24 24"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>
+      </button>
+      <button id="hist-cal-btn" class="icon-btn" title="Period">
         <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
       </button>
     </div>
 
     <div class="top-right desktop-only">
-      <a href="/admin" class="pill-btn admin-link">Admin / Bot</a>
       <button id="install-btn" class="install-btn">Install App</button>
     </div>
   </header>
@@ -120,32 +119,24 @@
     REAL MODE - Connect external licensed broker API in <code>brokers/realBroker.js</code> or switch to Demo.
   </div>
 
-  <!-- Main Workspace -->
   <div class="workspace">
-    <!-- TAB 1: QUOTES -->
     <aside class="panel market-watch" data-mobile-view="quotes">
-      <div class="panel-header desktop-only">Quotes (13 Pairs)</div>
+      <div class="panel-header desktop-only">Quotes</div>
       <div id="market-list" class="scroll-list"></div>
     </aside>
 
-    <!-- TAB 2: CHARTS -->
     <main class="chart-area active-mobile" data-mobile-view="chart">
       <div id="oct-bar" class="oct-bar hidden">
         <button id="oct-sell" class="oct-sell">SELL <span id="oct-sell-px">-</span></button>
         <input id="oct-lots" type="number" value="0.10" step="0.01" min="0.01" />
         <button id="oct-buy" class="oct-buy">BUY <span id="oct-buy-px">-</span></button>
       </div>
-
       <div id="chart-wrap">
-        <!-- MT5 Top-Left Symbol & Description Overlay -->
         <div id="chart-symbol-header" class="chart-symbol-header">
           <div class="csh-top"><span id="csh-sym">XAUUSDT</span> &#9662; <span id="csh-tf">M1</span></div>
           <div id="csh-desc" class="csh-desc">Gold vs Tether</div>
         </div>
-
         <div id="chart"></div>
-
-        <!-- MT5 Light-Blue Circular Radial Timeframe Wheel -->
         <div id="radial-wheel" class="radial-wheel hidden">
           <div class="radial-ring" id="radial-ring">
             <div class="radial-center">
@@ -159,7 +150,6 @@
       </div>
     </main>
 
-    <!-- ORDER TICKET -->
     <aside class="panel order-panel" data-mobile-view="trade-ticket">
       <div class="panel-header">New Order</div>
       <div class="order-body">
@@ -178,14 +168,12 @@
           <button id="btn-buy" class="btn-buy"><span>BUY</span><span id="btn-buy-price" class="btn-px">-</span></button>
         </div>
         <button id="btn-place-pending" class="btn-pending hidden">Place Pending Order</button>
-        <div id="order-msg" class="order-msg">Synced</div>
+        <div id="order-msg" class="order-msg">Connected</div>
       </div>
     </aside>
   </div>
 
-  <!-- TABS 3, 4, 5: TRADE / HISTORY / MESSAGES -->
   <section class="toolbox" data-mobile-view="trade">
-    <!-- Dotted-Leader MT5 Trade Summary (Screenshot 1) -->
     <div id="trade-summary-card" class="trade-summary-card">
       <div class="leader-row"><span class="l-lbl">Balance:</span><span class="l-dots"></span><span id="acc-balance" class="l-val">10 000.00</span></div>
       <div class="leader-row"><span class="l-lbl">Equity:</span><span class="l-dots"></span><span id="acc-equity" class="l-val">10 000.00</span></div>
@@ -194,24 +182,14 @@
       <div class="leader-row hidden" id="row-level"><span class="l-lbl">Margin level (%):</span><span class="l-dots"></span><span id="acc-level" class="l-val">0.00</span></div>
     </div>
 
-    <!-- Third-Party Scalping Bot Live Bar -->
-    <div id="bot-engine-bar" class="bot-engine-bar">
-      <span id="bot-status-pill" class="bot-pill bot-off">BOT: PAUSED</span>
-      <span id="bot-engine-info" class="bot-info">Scalper Idle</span>
-      <a href="/admin" class="mini-btn">Bot / Admin</a>
-      <button id="close-all-btn" class="mini-btn danger-btn hidden">Close All</button>
-    </div>
-
-    <!-- Desktop Tabs -->
     <div class="toolbox-tabs">
       <button class="tb-tab active" data-tb="positions">Trade</button>
-      <button class="tb-tab" data-tb="pending">Pending</button>
+      <button class="tb-tab" data-tb="pending">Orders</button>
       <button class="tb-tab" data-tb="history">History</button>
       <button class="tb-tab" data-tb="messages">Messages <span id="msg-badge" class="badge hidden">0</span></button>
       <button class="tb-tab" data-tb="journal">Journal</button>
     </div>
 
-    <!-- History Sub-Tabs (POSITIONS | ORDERS | DEALS - Screenshot 4) -->
     <div id="hist-subtabs" class="hist-subtabs hidden">
       <button class="hsub-btn active" data-hsub="positions">POSITIONS</button>
       <button class="hsub-btn" data-hsub="orders">ORDERS</button>
@@ -219,21 +197,19 @@
     </div>
 
     <div class="tb-content">
-      <!-- Open Positions -->
       <div class="tb-pane active" id="pane-positions">
+        <div id="positions-section-title" class="section-bar hidden">Positions</div>
         <div id="positions-list" class="trade-list"></div>
+        <div id="pending-section-title" class="section-bar hidden">Orders</div>
+        <div id="inline-pending-list" class="trade-list"></div>
       </div>
-
-      <!-- Pending Orders -->
-      <div class="tb-pane" id="pane-pending">
-        <div id="pending-list" class="trade-list"></div>
-      </div>
-
-      <!-- History -->
+      <div class="tb-pane" id="pane-pending"><div id="pending-list" class="trade-list"></div></div>
       <div class="tb-pane" id="pane-history">
-        <div id="hist-summary-bar" class="hist-summary-bar hidden">
-          <span>Profit: <strong id="hist-net">0.00</strong></span>
-          <span id="hist-filter-label">All history</span>
+        <div id="hist-summary-card" class="trade-summary-card hidden">
+          <div class="leader-row"><span class="l-lbl">Profit:</span><span class="l-dots"></span><span id="hist-net" class="l-val">0.00</span></div>
+          <div class="leader-row"><span class="l-lbl">Deposit:</span><span class="l-dots"></span><span id="hist-deposit" class="l-val">0.00</span></div>
+          <div class="leader-row hidden" id="hist-wd-row"><span class="l-lbl">Withdrawal:</span><span class="l-dots"></span><span id="hist-withdraw" class="l-val">0.00</span></div>
+          <div class="leader-row"><span class="l-lbl">Balance:</span><span class="l-dots"></span><span id="hist-balance" class="l-val">10 000.00</span></div>
         </div>
         <div id="history-empty" class="empty-state">
           <svg viewBox="0 0 64 64" class="empty-tray-icon"><path d="M12 18c0-3.3 2.7-6 6-6h28c3.3 0 6 2.7 6 6l5 22v10c0 3.3-2.7 6-6 6H13c-3.3 0-6-2.7-6-6V40l5-22zm5.5 0L14 36h10.5c1.4 3.5 4.8 6 8.5 6s7.1-2.5 8.5-6H52l-3.5-18H17.5z"/></svg>
@@ -241,20 +217,11 @@
         </div>
         <div id="history-list" class="trade-list"></div>
       </div>
-
-      <!-- Messages -->
-      <div class="tb-pane" id="pane-messages">
-        <div id="messages-list" class="messages-list"></div>
-      </div>
-
-      <!-- Journal -->
-      <div class="tb-pane" id="pane-journal">
-        <div id="journal-list" class="journal-list"></div>
-      </div>
+      <div class="tb-pane" id="pane-messages"><div id="messages-list" class="messages-list"></div></div>
+      <div class="tb-pane" id="pane-journal"><div id="journal-list" class="journal-list"></div></div>
     </div>
   </section>
 
-  <!-- MT5 EXACT 5-TAB BOTTOM BAR (Material-3 Pill Highlight) -->
   <nav class="mobile-nav">
     <button class="mnav-btn" data-tab="quotes">
       <span class="mnav-pill"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg></span>
@@ -281,16 +248,84 @@
     </button>
   </nav>
 
-  <!-- History Period Modal -->
-  <div id="hist-modal" class="modal hidden"><div class="modal-card"><h3>History Period</h3>
-    <button class="pill-btn" onclick="setHistFilter('today')">Today</button>
-    <button class="pill-btn" onclick="setHistFilter('week')">Last week</button>
-    <button class="pill-btn" onclick="setHistFilter('month')">Last month</button>
-    <button class="pill-btn" onclick="setHistFilter('all')">All history</button>
-    <button class="pill-btn" onclick="document.getElementById('hist-modal').classList.add('hidden')">Cancel</button>
+  <div id="balance-sheet-backdrop" class="sheet-backdrop hidden">
+    <div class="bottom-sheet" onclick="event.stopPropagation()">
+      <div class="bs-title">Balance</div>
+      <button class="bs-item" onclick="openCashflow('DEPOSIT')">Deposit</button>
+      <button class="bs-item" onclick="openCashflow('WITHDRAW')">Withdrawal</button>
+    </div>
+  </div>
+
+  <div id="cashflow-modal" class="modal hidden"><div class="modal-card">
+    <h3 id="cf-title">Deposit</h3>
+    <p id="cf-desc" style="color:#6b7280;font-size:12px;">Enter amount (USD)</p>
+    <input type="number" id="cf-amount" value="500" min="1" step="1" />
+    <div class="modal-actions"><button id="cf-confirm-btn" class="btn-buy">Confirm</button><button onclick="document.getElementById('cashflow-modal').classList.add('hidden')" class="pill-btn">Cancel</button></div>
   </div></div>
 
-  <!-- Indicators Modal -->
+  <div id="hist-cal-menu" class="cal-menu hidden">
+    <button class="cal-item active" data-hf="today">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <div><div>Today</div><div class="cal-sub" id="cal-today-sub"></div></div>
+      <span class="cal-check">&#10003;</span>
+    </button>
+    <button class="cal-item" data-hf="week">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <div><div>Last week</div><div class="cal-sub" id="cal-week-sub"></div></div>
+      <span class="cal-check">&#10003;</span>
+    </button>
+    <button class="cal-item" data-hf="month">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <div><div>Last month</div><div class="cal-sub" id="cal-month-sub"></div></div>
+      <span class="cal-check">&#10003;</span>
+    </button>
+    <button class="cal-item" data-hf="3months">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <div><div>Last 3 months</div><div class="cal-sub" id="cal-3m-sub"></div></div>
+      <span class="cal-check">&#10003;</span>
+    </button>
+    <button class="cal-item" data-hf="all">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <div><div>All history</div><div class="cal-sub">Full period</div></div>
+      <span class="cal-check">&#10003;</span>
+    </button>
+  </div>
+
+  <div id="accounts-page" class="accounts-page hidden">
+    <header class="topbar">
+      <button id="acc-page-back" class="link-btn" style="margin:0;font-size:15px;">&lsaquo; Accounts</button>
+      <span></span>
+    </header>
+    <div class="acc-hero">
+      <span id="acc-demo-ribbon" class="demo-ribbon">Demo</span>
+      <img src="/icon.svg" class="acc-hero-img" alt="Logo" />
+      <div id="acc-hero-name" class="acc-hero-name">Demo Trader</div>
+      <div id="acc-hero-sub" class="acc-hero-sub">DEMO-1001 - NexaTrade-Demo</div>
+      <div id="acc-hero-bal" class="acc-hero-bal">10 000.00 USD</div>
+      <div class="acc-hero-lev">1:100, Hedge</div>
+    </div>
+    <div class="acc-list-group">
+      <button class="acc-row-btn" onclick="openCashflow('DEPOSIT')"><span class="link-text">Deposit</span><span>&rsaquo;</span></button>
+      <button class="acc-row-btn" onclick="openCashflow('WITHDRAW')"><span class="link-text">Withdrawal</span><span>&rsaquo;</span></button>
+    </div>
+    <div class="acc-list-group">
+      <div class="acc-row-kv"><span>Name</span><span id="kv-name">Demo Trader</span></div>
+      <div class="acc-row-kv"><span>Email</span><span id="kv-email">trader@nexatrade.app</span></div>
+      <div class="acc-row-kv"><span>Phone</span><span id="kv-phone">+254700000000</span></div>
+      <div class="acc-row-kv"><span>Login</span><span id="kv-login">DEMO-1001</span></div>
+      <div class="acc-row-kv"><span>Server</span><span id="kv-server">NexaTrade-Demo</span></div>
+      <div class="acc-row-kv"><span>Connected</span><span>Access Point Live</span></div>
+    </div>
+    <div class="acc-list-group" style="padding:14px; gap:10px; display:flex; flex-direction:column;">
+      <div class="mode-switch"><button id="mode-demo-btn" class="mode-btn active">DEMO Account</button><button id="mode-real-btn" class="mode-btn">REAL Account</button></div>
+      <input type="text" id="account-id-input" placeholder="Account ID (e.g. DEMO-1001)" style="padding:9px;border:1px solid #d1d5db;border-radius:6px;" />
+      <div class="modal-actions">
+        <button id="switch-account-btn" class="btn-buy" style="flex:1">Connect / Sync</button>
+        <button id="reset-account-btn" class="btn-sell" style="flex:1">Reset Demo</button>
+      </div>
+    </div>
+  </div>
+
   <div id="ind-modal" class="modal hidden"><div class="modal-card"><h3>Chart Indicators</h3>
     <label class="chk-row"><input type="checkbox" id="chk-ema20" /> EMA (20) - Blue</label>
     <label class="chk-row"><input type="checkbox" id="chk-sma50" /> SMA (50) - Orange</label>
@@ -298,19 +333,10 @@
     <div class="modal-actions"><button id="save-ind-btn" class="btn-buy">Apply</button><button id="close-ind-btn" class="pill-btn">Close</button></div>
   </div></div>
 
-  <!-- Modify SL/TP Modal -->
   <div id="modify-modal" class="modal hidden"><div class="modal-card"><h3 id="mod-title">Modify Position</h3>
     <input type="number" id="mod-sl" step="any" placeholder="Stop Loss (0 to remove)" />
     <input type="number" id="mod-tp" step="any" placeholder="Take Profit (0 to remove)" />
     <div class="modal-actions"><button id="save-mod-btn" class="btn-buy">Save SL / TP</button><button id="close-mod-btn" class="pill-btn">Cancel</button></div>
-  </div></div>
-
-  <!-- Account Switch Modal -->
-  <div id="account-modal" class="modal hidden"><div class="modal-card"><h3>Manage Accounts</h3>
-    <div class="mode-switch"><button id="mode-demo-btn" class="mode-btn active">DEMO Account</button><button id="mode-real-btn" class="mode-btn">REAL Account (External)</button></div>
-    <p id="mode-hint">Demo trades use simulated funds and sync live across all devices.</p>
-    <input type="text" id="account-id-input" placeholder="e.g. DEMO-1001" />
-    <div class="modal-actions"><button id="switch-account-btn" class="btn-buy">Connect / Sync</button><button id="reset-account-btn" class="btn-sell">Reset Demo ($10k)</button><button id="close-modal-btn" class="pill-btn">Close</button></div>
   </div></div>
 
   <script src="/app.js"></script>

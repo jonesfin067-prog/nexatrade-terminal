@@ -4,7 +4,7 @@ let modalSelectedMode = accountMode;
 let activeSymbol = 'XAUUSDT';
 let timeframe = 60;
 let quotes = {}, prevBids = {}, currentAccount = null, currentCandles = [], ws = null, deferredPrompt = null;
-let advancedQuotes = false, historyFilter = 'all', histSubTab = 'positions';
+let advancedQuotes = false, historyFilter = 'today', histSubTab = 'positions', histOnlySymbol = false, histSortAsc = false, cashflowKind = 'DEPOSIT';
 let seenMessages = Number(localStorage.getItem('nexatrade_seen_msgs') || '0');
 let activeMobileTab = 'chart', activeDesktopTab = 'positions', crosshairOn = true, modifyTicket = null;
 
@@ -17,8 +17,8 @@ function triggerInstall() {
 }
 document.getElementById('install-btn').onclick = triggerInstall;
 document.getElementById('drawer-install-btn').onclick = () => { closeDrawer(); triggerInstall(); };
+document.getElementById('drawer-about-btn').onclick = () => { closeDrawer(); alert('NexaTrade Terminal v2.0\nCross-device trading terminal.'); };
 
-// Slide-out Drawer
 const drawer = document.getElementById('menu-drawer'), backdrop = document.getElementById('drawer-backdrop');
 function openDrawer() { drawer.classList.add('open'); backdrop.classList.remove('hidden'); }
 function closeDrawer() { drawer.classList.remove('open'); backdrop.classList.add('hidden'); }
@@ -30,21 +30,46 @@ document.querySelectorAll('[data-dnav]').forEach(btn => {
     closeDrawer();
     const target = btn.dataset.dnav;
     if (window.innerWidth <= 860) {
-      if (target === 'journal') {
-        switchMobileTab('trade');
-        document.querySelector('.tb-tab[data-tb="journal"]').click();
-      } else {
-        switchMobileTab(target);
-      }
+      if (target === 'journal') { switchMobileTab('trade'); document.querySelector('.tb-tab[data-tb="journal"]').click(); }
+      else switchMobileTab(target);
     } else {
-      if (target === 'quotes') document.querySelector('.market-watch').scrollIntoView();
-      else document.querySelector(`.tb-tab[data-tb="${target === 'trade' ? 'positions' : target}"]`)?.click();
+      document.querySelector(`.tb-tab[data-tb="${target === 'trade' ? 'positions' : target}"]`)?.click();
     }
   };
 });
 document.getElementById('drawer-ind-btn').onclick = () => { closeDrawer(); document.getElementById('ind-modal').classList.remove('hidden'); };
 
-// MT5 Light-Blue Circular Radial Wheel
+const bsBackdrop = document.getElementById('balance-sheet-backdrop');
+document.getElementById('trade-card-btn').onclick = () => bsBackdrop.classList.remove('hidden');
+bsBackdrop.onclick = () => bsBackdrop.classList.add('hidden');
+
+window.openCashflow = kind => {
+  bsBackdrop.classList.add('hidden');
+  cashflowKind = kind;
+  if (currentAccount?.mode === 'REAL') {
+    alert('REAL mode uses your connected external trading platform for deposits and withdrawals.');
+    return;
+  }
+  document.getElementById('cf-title').textContent = kind === 'DEPOSIT' ? 'Demo Deposit' : 'Demo Withdrawal';
+  document.getElementById('cashflow-modal').classList.remove('hidden');
+};
+document.getElementById('cf-confirm-btn').onclick = () => {
+  const amount = Number(document.getElementById('cf-amount').value);
+  if (amount > 0) ws?.send(JSON.stringify({ type: 'demo_cashflow', kind: cashflowKind, amount }));
+  document.getElementById('cashflow-modal').classList.add('hidden');
+};
+
+const accountsPage = document.getElementById('accounts-page');
+function openAccountModal() {
+  modalSelectedMode = accountMode;
+  document.getElementById('account-id-input').value = accountId;
+  updateModalModeUI();
+  accountsPage.classList.remove('hidden');
+}
+document.getElementById('acc-page-back').onclick = () => accountsPage.classList.add('hidden');
+document.getElementById('account-badge').onclick = openAccountModal;
+document.getElementById('drawer-manage-btn').onclick = () => { closeDrawer(); openAccountModal(); };
+
 const RADIAL_TFS = [
   { label: 'M1', tf: 60 }, { label: 'M5', tf: 300 }, { label: 'M15', tf: 900 },
   { label: 'M30', tf: 1800 }, { label: 'H1', tf: 3600 }, { label: 'H4', tf: 14400 },
@@ -68,7 +93,12 @@ function syncTimeframeButtons() {
 }
 function selectTimeframe(tf) { timeframe = tf; syncTimeframeButtons(); loadCandles(activeSymbol, tf); }
 
-// MT5 Pure White Chart Theme
+function fmtChartDate(t) {
+  const d = new Date(t * 1000);
+  const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+  return `${d.getDate()} ${mon} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 const chart = LightweightCharts.createChart(document.getElementById('chart'), {
   autoSize: true,
   layout: { background: { color: '#ffffff' }, textColor: '#374151' },
@@ -77,7 +107,8 @@ const chart = LightweightCharts.createChart(document.getElementById('chart'), {
     horzLines: { color: '#e5e7eb', style: LightweightCharts.LineStyle.Dashed },
   },
   crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-  timeScale: { timeVisible: true, secondsVisible: false, borderColor: '#e5e7eb' },
+  localization: { timeFormatter: fmtChartDate },
+  timeScale: { timeVisible: true, secondsVisible: false, borderColor: '#e5e7eb', tickMarkFormatter: fmtChartDate },
   rightPriceScale: { borderColor: '#e5e7eb' },
 });
 const candleSeries = chart.addSeries(LightweightCharts.CandlestickSeries, {
@@ -169,10 +200,14 @@ async function loadCandles(symbol, tf) {
   updateQuoteLines(); redrawPositionLines(); renderMarketWatch(); updateOverlay();
 }
 
-function formatPipettePrice(val, dec) {
+function formatPipette(val, dec) {
   const s = val.toFixed(dec);
-  if (dec >= 3) return `${s.slice(0, -1)}<sup>${s.slice(-1)}</sup>`;
-  return s;
+  if (dec >= 3) {
+    const main = s.slice(0, -3), pip = s.slice(-3, -1), sup = s.slice(-1);
+    return `${main}<span class="pip">${pip}</span><sup>${sup}</sup>`;
+  }
+  const parts = s.split('.');
+  return `${parts[0]}.<span class="pip">${parts[1]}</span>`;
 }
 
 document.getElementById('quotes-mode-btn').onclick = () => {
@@ -184,20 +219,24 @@ document.getElementById('quotes-mode-btn').onclick = () => {
 function renderMarketWatch() {
   const sel = document.getElementById('order-symbol');
   if (!sel.options.length && Object.keys(quotes).length) { sel.innerHTML = Object.keys(quotes).map(s => `<option value="${s}">${s}</option>`).join(''); sel.value = activeSymbol; }
+  const nowStr = new Date().toTimeString().slice(0, 8);
   const list = document.getElementById('market-list'); list.innerHTML = '';
   Object.entries(quotes).forEach(([sym, q]) => {
     const prev = prevBids[sym] ?? q.bid, cls = q.bid >= prev ? 'up' : 'down';
     prevBids[sym] = q.bid;
     const row = document.createElement('div'); row.className = `quote-row ${sym === activeSymbol ? 'active' : ''}`;
     row.onclick = () => { loadCandles(sym, timeframe); if (window.innerWidth <= 860) switchMobileTab('chart'); };
-    const sub = advancedQuotes
-      ? `Spread: ${q.spreadPts} | L:${q.low.toFixed(q.decimals)} H:${q.high.toFixed(q.decimals)}`
-      : `${q.desc || ''} | Spread ${q.spreadPts}`;
     row.innerHTML = `
-      <div><div class="qr-sym">${sym}</div><div class="qr-sub">${sub}</div></div>
-      <div class="qr-prices">
-        <span class="qr-px ${cls}">${formatPipettePrice(q.bid, q.decimals)}</span>
-        <span class="qr-px ${cls}">${formatPipettePrice(q.ask, q.decimals)}</span>
+      <div>
+        <div class="qr-sym">${sym}</div>
+        <div class="qr-meta"><span>${nowStr}</span><span>&harr; ${q.spreadPts}</span></div>
+      </div>
+      <div class="qr-right">
+        <div class="qr-prices">
+          <span class="qr-px ${cls}">${formatPipette(q.bid, q.decimals)}</span>
+          <span class="qr-px ${cls}">${formatPipette(q.ask, q.decimals)}</span>
+        </div>
+        <div class="qr-hl">L: ${q.low.toFixed(q.decimals)} &nbsp; H: ${q.high.toFixed(q.decimals)}</div>
       </div>`;
     list.appendChild(row);
   });
@@ -219,32 +258,35 @@ function formatMoney(n) {
 
 function renderHistory(acc) {
   const now = Date.now();
-  const filtered = acc.history.filter(h => {
+  let filtered = acc.history.filter(h => {
     const t = new Date(h.closeTime).getTime();
+    if (histOnlySymbol && h.symbol !== activeSymbol) return false;
     if (historyFilter === 'today') return now - t <= 86400000;
     if (historyFilter === 'week') return now - t <= 7 * 86400000;
     if (historyFilter === 'month') return now - t <= 30 * 86400000;
+    if (historyFilter === '3months') return now - t <= 90 * 86400000;
     return true;
   });
+  if (histSortAsc) filtered = [...filtered].reverse();
 
-  const histList = document.getElementById('history-list'), emptyEl = document.getElementById('history-empty'), sumBar = document.getElementById('hist-summary-bar');
+  const histList = document.getElementById('history-list'), emptyEl = document.getElementById('history-empty'), sumCard = document.getElementById('hist-summary-card');
   histList.innerHTML = '';
 
   const rows = histSubTab === 'orders' ? acc.pending : filtered;
   if (!rows.length) {
     emptyEl.classList.remove('hidden');
-    sumBar.classList.add('hidden');
+    sumCard.classList.add('hidden');
     return;
   }
   emptyEl.classList.add('hidden');
-  sumBar.classList.remove('hidden');
+  sumCard.classList.remove('hidden');
 
   let net = 0;
   rows.forEach(h => {
     const dec = quotes[h.symbol]?.decimals ?? 2;
     if (histSubTab === 'orders') {
       const div = document.createElement('div'); div.className = 'pos-row';
-      div.innerHTML = `<div class="pos-top"><div><span class="pos-sym">${h.symbol}</span><span class="pos-side-buy">${h.orderType} ${h.lots.toFixed(2)}</span></div><div>@ ${h.price.toFixed(dec)}</div></div>`;
+      div.innerHTML = `<div class="pos-top"><div><span class="pos-sym">${h.symbol}</span><span class="pos-side-buy">${h.orderType.toLowerCase()} ${h.lots.toFixed(2)}</span></div><div>@ ${h.price.toFixed(dec)}</div></div>`;
       histList.appendChild(div);
     } else {
       net += h.profit;
@@ -252,26 +294,42 @@ function renderHistory(acc) {
       div.innerHTML = `
         <div class="pos-top">
           <div><span class="pos-sym">${h.symbol},</span><span class="${h.side === 'BUY' ? 'pos-side-buy' : 'pos-side-sell'}">${h.side.toLowerCase()} ${h.lots.toFixed(2)}</span></div>
-          <div class="pos-pnl ${h.profit >= 0 ? 'profit-pos' : 'profit-neg'}">${h.profit.toFixed(2)}</div>
+          <div style="font-size:11px;color:#6b7280;">${h.closeTime.slice(0, 19).replace('T', ' ').replace(/-/g, '.')}</div>
         </div>
         <div class="pos-sub">
-          <span>${h.openPrice.toFixed(dec)} &rarr; ${h.closePrice.toFixed(dec)} (${h.source || 'Manual'})</span>
-          <span>${h.closeTime.slice(0, 16).replace('T', ' ')}</span>
+          <span>${h.openPrice.toFixed(dec)} &rarr; ${h.closePrice.toFixed(dec)}</span>
+          <span class="pos-pnl ${h.profit >= 0 ? 'profit-pos' : 'profit-neg'}">${h.profit.toFixed(2)}</span>
         </div>`;
       histList.appendChild(div);
     }
   });
+
   const netEl = document.getElementById('hist-net');
   netEl.textContent = formatMoney(net);
-  netEl.className = net >= 0 ? 'profit-pos' : 'profit-neg';
+  netEl.className = `l-val ${net >= 0 ? 'profit-pos' : 'profit-neg'}`;
+  document.getElementById('hist-deposit').textContent = formatMoney(acc.deposits);
+  document.getElementById('hist-withdraw').textContent = formatMoney(-(acc.withdrawals || 0));
+  document.getElementById('hist-wd-row').classList.toggle('hidden', !(acc.withdrawals > 0));
+  document.getElementById('hist-balance').textContent = formatMoney(acc.balance);
 }
 
 function renderAccount(acc) {
   const prevPositionsCount = currentAccount ? currentAccount.positions.length : -1;
   currentAccount = acc;
+  const prof = acc.profile || {};
 
-  document.getElementById('drawer-acc-name').textContent = acc.mode === 'DEMO' ? 'Demo Pro' : 'Real Bridge';
-  document.getElementById('drawer-acc-sub').textContent = `${acc.id} - NexaTrade-${acc.mode}`;
+  document.getElementById('drawer-acc-name').textContent = prof.name || (acc.mode === 'DEMO' ? 'Demo Trader' : 'Real Account');
+  document.getElementById('drawer-acc-sub').textContent = `${acc.id} - ${prof.server || 'NexaTrade'}`;
+  document.getElementById('acc-hero-name').textContent = prof.name || 'Demo Trader';
+  document.getElementById('acc-hero-sub').textContent = `${acc.id} - ${prof.server || 'NexaTrade'}`;
+  document.getElementById('acc-hero-bal').textContent = `${formatMoney(acc.balance)} USD`;
+  document.getElementById('acc-demo-ribbon').classList.toggle('hidden', acc.mode !== 'DEMO');
+  document.getElementById('kv-name').textContent = prof.name || 'Demo Trader';
+  document.getElementById('kv-email').textContent = prof.email || 'trader@nexatrade.app';
+  document.getElementById('kv-phone').textContent = prof.phone || '+254700000000';
+  document.getElementById('kv-login').textContent = acc.id;
+  document.getElementById('kv-server').textContent = prof.server || 'NexaTrade-Demo';
+
   const badge = document.getElementById('account-badge');
   badge.textContent = `${acc.mode} | ${acc.id}`;
   badge.classList.toggle('demo-pill', acc.mode === 'DEMO'); badge.classList.toggle('real-pill', acc.mode === 'REAL');
@@ -284,14 +342,20 @@ function renderAccount(acc) {
   document.getElementById('acc-level').textContent = acc.marginLevel.toFixed(2);
   document.getElementById('row-margin').classList.toggle('hidden', acc.margin <= 0);
   document.getElementById('row-level').classList.toggle('hidden', acc.margin <= 0);
-  document.getElementById('close-all-btn').classList.toggle('hidden', acc.positions.length === 0);
 
-  const bot = acc.bot || {}, botPill = document.getElementById('bot-status-pill');
-  botPill.textContent = bot.botEnabled ? `BOT: SCALPING (${bot.lotSize})` : 'BOT: PAUSED';
-  botPill.className = `bot-pill ${bot.botEnabled ? 'bot-on' : 'bot-off'}`;
-  document.getElementById('bot-engine-info').textContent = bot.botEnabled
-    ? `${bot.engineName} (${bot.symbol} | Lot ${bot.lotSize})`
-    : `${bot.engineName || 'Third-Party Engine'} (Paused)`;
+  if (window.innerWidth <= 860 && activeMobileTab === 'trade') {
+    const titleEl = document.getElementById('top-title');
+    if (acc.positions.length > 0) {
+      titleEl.textContent = `${acc.floatingPnl.toFixed(2)} USD`;
+      titleEl.style.color = acc.floatingPnl >= 0 ? '#1a73e8' : '#dc2626';
+    } else {
+      titleEl.textContent = 'Trade';
+      titleEl.style.color = '#111827';
+    }
+  }
+
+  document.getElementById('positions-section-title').classList.toggle('hidden', acc.positions.length === 0);
+  document.getElementById('pending-section-title').classList.toggle('hidden', acc.pending.length === 0);
 
   const posList = document.getElementById('positions-list'); posList.innerHTML = '';
   acc.positions.forEach(p => {
@@ -303,30 +367,34 @@ function renderAccount(acc) {
         <div class="pos-pnl ${p.profit >= 0 ? 'profit-pos' : 'profit-neg'}">${p.profit.toFixed(2)}</div>
       </div>
       <div class="pos-sub">
-        <span>${p.openPrice.toFixed(dec)} &rarr; ${p.currentPrice.toFixed(dec)} [${p.source || 'Manual'}]</span>
+        <span>${p.openPrice.toFixed(dec)} &rarr; ${p.currentPrice.toFixed(dec)}</span>
         <span class="pos-actions">
-          <button class="mini-btn" onclick="openMod(${p.ticket},${p.sl},${p.tp})">SL/TP</button>
+          <button class="mini-btn" onclick="openMod(${p.ticket},${p.sl},${p.tp})">Modify</button>
           <button class="mini-btn danger-btn" onclick="closePos(${p.ticket})">Close</button>
         </span>
       </div>`;
     posList.appendChild(div);
   });
 
-  const pendList = document.getElementById('pending-list'); pendList.innerHTML = '';
-  acc.pending.forEach(o => {
-    const dec = quotes[o.symbol]?.decimals ?? 2;
-    const div = document.createElement('div'); div.className = 'pos-row';
-    div.innerHTML = `
-      <div class="pos-top">
-        <div><span class="pos-sym">${o.symbol},</span><span class="pos-side-buy">${o.orderType} ${o.lots.toFixed(2)}</span></div>
-        <div>@ ${o.price.toFixed(dec)}</div>
-      </div>
-      <div class="pos-sub">
-        <span>SL:${o.sl || '-'} TP:${o.tp || '-'}</span>
-        <button class="mini-btn danger-btn" onclick="cancelPending(${o.ticket})">Cancel</button>
-      </div>`;
-    pendList.appendChild(div);
-  });
+  const renderPend = el => {
+    el.innerHTML = '';
+    acc.pending.forEach(o => {
+      const dec = quotes[o.symbol]?.decimals ?? 2;
+      const div = document.createElement('div'); div.className = 'pos-row';
+      div.innerHTML = `
+        <div class="pos-top">
+          <div><span class="pos-sym">${o.symbol},</span><span class="pos-side-buy">${o.orderType.toLowerCase().replace('_',' ')} ${o.lots.toFixed(2)}</span></div>
+          <div>placed</div>
+        </div>
+        <div class="pos-sub">
+          <span>at ${o.price.toFixed(dec)}</span>
+          <button class="mini-btn danger-btn" onclick="cancelPending(${o.ticket})">Delete</button>
+        </div>`;
+      el.appendChild(div);
+    });
+  };
+  renderPend(document.getElementById('pending-list'));
+  renderPend(document.getElementById('inline-pending-list'));
 
   renderHistory(acc);
   const msgs = acc.messages || [], msgList = document.getElementById('messages-list'); msgList.innerHTML = '';
@@ -354,22 +422,44 @@ window.cancelPending = ticket => ws?.send(JSON.stringify({ type: 'cancel_pending
 window.openMod = (ticket, sl, tp) => { modifyTicket = ticket; document.getElementById('mod-title').textContent = `Modify #${ticket}`; document.getElementById('mod-sl').value = sl || ''; document.getElementById('mod-tp').value = tp || ''; document.getElementById('modify-modal').classList.remove('hidden'); };
 document.getElementById('close-mod-btn').onclick = () => document.getElementById('modify-modal').classList.add('hidden');
 document.getElementById('save-mod-btn').onclick = () => { ws?.send(JSON.stringify({ type: 'modify_position', ticket: modifyTicket, sl: document.getElementById('mod-sl').value || 0, tp: document.getElementById('mod-tp').value || 0 })); document.getElementById('modify-modal').classList.add('hidden'); };
-document.getElementById('close-all-btn').onclick = () => ws?.send(JSON.stringify({ type: 'close_all' }));
 
-window.setHistFilter = f => {
-  historyFilter = f;
-  const labels = { all: 'All history', today: 'Today', week: 'Last week', month: 'Last month' };
-  document.getElementById('hist-filter-label').textContent = labels[f];
-  document.getElementById('hist-modal').classList.add('hidden');
+function updateCalDates() {
+  const fmt = d => `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(-2)}`;
+  const now = new Date(), w = new Date(now - 7 * 86400000), m = new Date(now - 30 * 86400000), m3 = new Date(now - 90 * 86400000);
+  document.getElementById('cal-today-sub').textContent = fmt(now);
+  document.getElementById('cal-week-sub').textContent = `${fmt(w)} - ${fmt(now)}`;
+  document.getElementById('cal-month-sub').textContent = `${fmt(m)} - ${fmt(now)}`;
+  document.getElementById('cal-3m-sub').textContent = `${fmt(m3)} - ${fmt(now)}`;
+}
+updateCalDates();
+
+const calMenu = document.getElementById('hist-cal-menu');
+document.getElementById('hist-cal-btn').onclick = e => { e.stopPropagation(); calMenu.classList.toggle('hidden'); };
+document.addEventListener('click', e => { if (!calMenu.contains(e.target) && e.target.id !== 'hist-cal-btn') calMenu.classList.add('hidden'); });
+document.querySelectorAll('.cal-item').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.cal-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    historyFilter = btn.dataset.hf;
+    calMenu.classList.add('hidden');
+    if (currentAccount) renderHistory(currentAccount);
+  };
+});
+
+document.getElementById('hist-sym-btn').onclick = () => {
+  histOnlySymbol = !histOnlySymbol;
+  document.getElementById('top-subtitle').textContent = histOnlySymbol ? activeSymbol : 'All symbols';
   if (currentAccount) renderHistory(currentAccount);
 };
-document.getElementById('hist-cal-btn').onclick = () => document.getElementById('hist-modal').classList.remove('hidden');
+document.getElementById('hist-sort-btn').onclick = () => {
+  histSortAsc = !histSortAsc;
+  if (currentAccount) renderHistory(currentAccount);
+};
 
 document.querySelectorAll('.hsub-btn').forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll('.hsub-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    histSubTab = btn.dataset.hsub;
+    btn.classList.add('active'); histSubTab = btn.dataset.hsub;
     if (currentAccount) renderHistory(currentAccount);
   };
 });
@@ -407,6 +497,7 @@ function sendOrder(sideOrType) {
   const payload = { type: 'place_order', symbol: document.getElementById('order-symbol').value, orderType: sideOrType, lots: document.getElementById('order-lots').value, price: document.getElementById('order-price').value, sl: document.getElementById('order-sl').value, tp: document.getElementById('order-tp').value };
   ws?.send(JSON.stringify(payload));
   document.getElementById('order-msg').textContent = `Sent ${sideOrType} ${payload.lots} ${payload.symbol}`;
+  if (window.innerWidth <= 860) switchMobileTab('trade');
 }
 
 document.getElementById('btn-sell').onclick = () => sendOrder('SELL');
@@ -422,11 +513,12 @@ function updateHeaderForTab(tab) {
   document.getElementById('quotes-toolbar-icons').classList.toggle('hidden', !isMob || tab !== 'quotes');
   document.getElementById('history-toolbar-icons').classList.toggle('hidden', !isMob || tab !== 'history');
   document.getElementById('trade-summary-card').classList.toggle('hidden', isMob && tab !== 'trade');
-  document.getElementById('bot-engine-bar').classList.toggle('hidden', isMob && tab !== 'trade');
   document.getElementById('hist-subtabs').classList.toggle('hidden', isMob ? tab !== 'history' : activeDesktopTab !== 'history');
 
   const titles = { quotes: 'Quotes', chart: '', trade: 'Trade', history: 'History', messages: 'Messages', ticket: 'New Order', journal: 'Journal' };
-  document.getElementById('top-title').textContent = isMob ? (titles[tab] ?? 'NexaTrade') : 'NexaTrade';
+  const titleEl = document.getElementById('top-title');
+  titleEl.style.color = '#111827';
+  titleEl.textContent = isMob ? (titles[tab] ?? 'NexaTrade') : 'NexaTrade';
   document.getElementById('top-subtitle').classList.toggle('hidden', !isMob || tab !== 'history');
 }
 
@@ -453,13 +545,12 @@ function switchMobileTab(tab) {
   if (tab === 'messages') { document.querySelector('[data-mobile-view="trade"]').classList.add('active-mobile'); document.querySelector('.tb-tab[data-tb="messages"]').click(); }
   if (tab === 'ticket') document.querySelector('[data-mobile-view="trade-ticket"]').classList.add('active-mobile');
   updateHeaderForTab(tab);
+  if (currentAccount) renderAccount(currentAccount);
 }
 document.querySelectorAll('.mnav-btn').forEach(btn => { btn.onclick = () => switchMobileTab(btn.dataset.tab); });
 document.getElementById('trade-new-btn').onclick = () => switchMobileTab('ticket');
-document.getElementById('trade-acc-btn').onclick = () => openAccountModal();
 document.getElementById('trade-sort-btn').onclick = () => ws?.send(JSON.stringify({ type: 'switch_account', accountId, mode: accountMode }));
 
-const modal = document.getElementById('account-modal');
 function updateModalModeUI() {
   document.getElementById('mode-demo-btn').classList.toggle('active', modalSelectedMode === 'DEMO');
   document.getElementById('mode-real-btn').classList.toggle('active', modalSelectedMode === 'REAL');
@@ -468,17 +559,13 @@ function updateModalModeUI() {
     ? 'Demo trades use simulated funds and sync live across all devices.'
     : 'Real mode routes via brokers/realBroker.js to an external licensed trading platform.';
 }
-function openAccountModal() { modalSelectedMode = accountMode; document.getElementById('account-id-input').value = accountId; updateModalModeUI(); modal.classList.remove('hidden'); }
-document.getElementById('account-badge').onclick = openAccountModal;
-document.getElementById('drawer-manage-btn').onclick = () => { closeDrawer(); openAccountModal(); };
 document.getElementById('mode-demo-btn').onclick = () => { modalSelectedMode = 'DEMO'; if (document.getElementById('account-id-input').value.startsWith('REAL')) document.getElementById('account-id-input').value = 'DEMO-1001'; updateModalModeUI(); };
 document.getElementById('mode-real-btn').onclick = () => { modalSelectedMode = 'REAL'; if (document.getElementById('account-id-input').value.startsWith('DEMO')) document.getElementById('account-id-input').value = 'REAL-1001'; updateModalModeUI(); };
-document.getElementById('close-modal-btn').onclick = () => modal.classList.add('hidden');
 document.getElementById('switch-account-btn').onclick = () => {
   const val = document.getElementById('account-id-input').value.trim().toUpperCase();
-  if (val) { accountId = val; accountMode = modalSelectedMode; localStorage.setItem('nexatrade_account', accountId); localStorage.setItem('nexatrade_mode', accountMode); ws?.send(JSON.stringify({ type: 'switch_account', accountId, mode: accountMode })); modal.classList.add('hidden'); }
+  if (val) { accountId = val; accountMode = modalSelectedMode; localStorage.setItem('nexatrade_account', accountId); localStorage.setItem('nexatrade_mode', accountMode); ws?.send(JSON.stringify({ type: 'switch_account', accountId, mode: accountMode })); accountsPage.classList.add('hidden'); }
 };
-document.getElementById('reset-account-btn').onclick = () => { ws?.send(JSON.stringify({ type: 'reset_account' })); modal.classList.add('hidden'); };
+document.getElementById('reset-account-btn').onclick = () => { ws?.send(JSON.stringify({ type: 'reset_account' })); accountsPage.classList.add('hidden'); };
 
 window.addEventListener('resize', () => updateHeaderForTab(activeMobileTab));
 updateHeaderForTab(activeMobileTab);
