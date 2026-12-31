@@ -1,11 +1,11 @@
 {
   "name": "NexaTrade MT Terminal",
   "short_name": "NexaTrade",
-  "description": "MT5-style trading terminal with Scalping Bot and Third-Party Engine",
+  "description": "Mobile and Desktop Trading Terminal",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0d1117",
-  "theme_color": "#161b22",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "orientation": "any",
   "icons": [
     {

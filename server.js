@@ -28,6 +28,7 @@ const SYMBOLS = {
   XAUUSD:  { price: 2650.00, spread: 0.35,    volatility: 0.78,    decimals: 2, contractSize: 100,    quoteType: 'USD', desc: 'Gold vs US Dollar' },
   EURUSD:  { price: 1.08500, spread: 0.00014, volatility: 0.00022, decimals: 5, contractSize: 100000, quoteType: 'USD', desc: 'Euro vs US Dollar' },
   GBPUSD:  { price: 1.26800, spread: 0.00018, volatility: 0.00028, decimals: 5, contractSize: 100000, quoteType: 'USD', desc: 'Pound vs US Dollar' },
+  USDCHF:  { price: 0.87050, spread: 0.00016, volatility: 0.00020, decimals: 5, contractSize: 100000, quoteType: 'BASE_USD', desc: 'US Dollar vs Swiss Franc' },
   USDJPY:  { price: 155.200, spread: 0.018,   volatility: 0.035,   decimals: 3, contractSize: 100000, quoteType: 'BASE_USD', desc: 'US Dollar vs Yen' },
   AUDUSD:  { price: 0.65400, spread: 0.00016, volatility: 0.00020, decimals: 5, contractSize: 100000, quoteType: 'USD', desc: 'Aussie vs US Dollar' },
   USDCAD:  { price: 1.38900, spread: 0.00018, volatility: 0.00022, decimals: 5, contractSize: 100000, quoteType: 'BASE_USD', desc: 'US Dollar vs Loonie' },
