@@ -1,7 +1,7 @@
 {
-  "name": "NexaTrade Terminal",
+  "name": "NexaTrade MT Terminal",
   "short_name": "NexaTrade",
-  "description": "Cross-device trading terminal with Demo & Real account bridge",
+  "description": "MT5-style trading terminal with Scalping Bot and Third-Party Engine",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d1117",
